@@ -32,7 +32,7 @@ main{max-width:860px;margin:0 auto;padding:16px}
 .hero .bar{background:#ffffff30}.hero .bar i{background:#7ee0b8}
 .row{padding:10px 0;border-top:1px solid var(--line)}
 .row:first-of-type{border-top:0}
-.row .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .chip{font-size:12px;padding:1px 8px;border-radius:10px;background:#e3f1ec;color:var(--in);white-space:nowrap}
 .chip.warn{background:#fbefd5;color:var(--warn)}.chip.bad{background:#fbe3da;color:var(--out)}
 .bad i{background:var(--out)}.warn i{background:var(--warn)}
@@ -140,18 +140,18 @@ function calc(m){
   const inc=S("Thu"),loan=S("Vay"),src=cfg.planned>0?+cfg.planned:inc+(cfg.calcLoan?loan:0);
   const lim=(r,base)=>r[3]>0?r[3]:base*(r[2]||0);
   const fam=cfg.fam.map(r=>({n:r[1],g:r[0],lim:lim(r,src),sp:sp(r[1])})), pub=cfg.pub.map(r=>({n:r[1],g:r[0],lim:lim(r,src),sp:sp(r[1])}));
-  const famL=fam.reduce((a,r)=>a+r.lim,0),pubL=pub.reduce((a,r)=>a+r.lim,0),rest=src-famL-pubL;
+  const famL=fam.reduce((a,r)=>a+r.lim,0),pubL=pub.reduce((a,r)=>a+r.lim,0),rest=Math.max(0,src-famL-pubL);
   const main=cfg.main.map(r=>({n:r[1],g:r[0],lim:r[1]==="Tiết kiệm"&&!(r[3]>0)&&!(r[2]>0)?null:lim(r,rest),sp:sp(r[1])}));
-  const others=main.reduce((a,r)=>a+(r.lim||0),0); main.forEach(r=>{if(r.lim===null)r.lim=rest-others});
+  const others=main.reduce((a,r)=>a+(r.lim||0),0); main.forEach(r=>{if(r.lim===null)r.lim=Math.max(0,rest-others)});
   const tot=a=>a.reduce((s,r)=>s+r.sp,0), spent=tot(main)+tot(fam)+tot(pub);
   const out=S("Chi"),inn=inc+S("Thu hồi nợ")+loan,outAll=out+S("Cho vay")+S("Trả nợ");
   const t=new Date(),cur=t.getFullYear()*100+t.getMonth()+1===m;
   const daysLeft=new Date(Math.floor(m/100),m%100,0).getDate()-t.getDate()+1;
   const free=main.filter(r=>r.g!=="Tiết kiệm"&&r.lim>r.sp).reduce((a,r)=>a+r.lim-r.sp,0);
-  return{inc,loan,src,fam,pub,main,famL,pubL,rest,spent,left:src-spent,daily:cur?free/daysLeft:null,out,inn,outAll,cash:inn-outAll,cho:S("Cho vay"),oldDebt:S("Nợ cũ"),
+  return{inc,loan,src,fam,pub,main,famL,pubL,rest,spent,left:src-spent,daily:cur&&src>0?free/daysLeft:null,out,inn,outAll,cash:inn-outAll,cho:S("Cho vay"),oldDebt:S("Nợ cũ"),
     unb:out-tot(main)-tot(fam)-tot(pub)};
 }
-const status=r=>{if(r.g==="Tiết kiệm")return r.sp>=r.lim?["Đạt mục tiêu",""]:["Cần để dành thêm","warn"];const p=r.lim>0?r.sp/r.lim:0;return r.sp>r.lim?["Vượt ngân sách","bad"]:p>=.8?["Sắp hết","warn"]:["Ổn",""]};
+const status=r=>{if(r.lim<=0&&r.sp===0)return["Chưa có hạn mức",""];if(r.g==="Tiết kiệm")return r.sp>=r.lim?["Đạt mục tiêu",""]:["Cần để dành thêm","warn"];const p=r.lim>0?r.sp/r.lim:0;return r.sp>r.lim?["Vượt ngân sách","bad"]:p>=.8?["Sắp hết","warn"]:["Ổn",""]};
 const rows=a=>a.map(r=>{const[s,c]=status(r),p=r.lim>0?Math.min(100,r.sp/r.lim*100):0;return`<div class="row"><div class="top"><b>${esc(r.n)}</b><span class="chip ${c}">${s}</span></div><div class="mut num">${f(r.sp)} / ${f(r.lim)}${r.lim-r.sp<0?`, vượt ${f(r.sp-r.lim)}`:`, còn ${f(r.lim-r.sp)}`}</div><div class="bar ${c}"><i style="width:${p}%"></i></div></div>`}).join("");
 
 // ---- Các màn hình
@@ -163,7 +163,7 @@ function render(){
 function ov(){
   const c=calc(ym()),p=c.src>0?Math.min(100,c.spent/c.src*100):0;
   const ratio=g=>c.rest>0?c.main.filter(r=>r.g===g).reduce((a,r)=>a+r.sp,0)/c.rest:0;
-  return`<div class="card hero"><small>Còn lại trong tháng</small><div class="big num">${f(c.left)}</div>
+  return`${tx.some(t=>t.ym===ym())?"":'<div class="card"><b>Tháng này chưa có giao dịch.</b><div class="mut">Các hạn mức cố định (Nhà ở, Đi lại, tiền hoa quả...) là cấu hình mặc định lấy từ file Excel, sửa ở tab Cài đặt. Ngân sách theo % sẽ hiện sau khi bạn ghi khoản Thu đầu tiên.</div></div>'}<div class="card hero"><small>Còn lại trong tháng</small><div class="big num">${f(c.left)}</div>
   <div class="bar"><i style="width:${p}%"></i></div>
   <div class="stats"><div><small>Thu nhập</small><b class="num">${f(c.inc)}</b></div><div><small>Đã chi</small><b class="num">${f(c.spent)}</b></div><div><small>Mỗi ngày được chi</small><b class="num">${c.daily===null?"—":f(c.daily)}</b></div></div></div>
   <div class="card"><h2>Ngân sách 50/30/20</h2><div class="mut" style="margin-bottom:6px">Nguồn chia ${f(c.src)}, trừ gia đình ${f(c.famL)} và công cộng ${f(c.pubL)}, còn ${f(c.rest)} để chia.</div>${rows(c.main)}</div>
