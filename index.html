@@ -117,6 +117,10 @@ const DEF={calcLoan:false,planned:0,
  pub:[["Tiền công cộng","Tiền hoa quả của phòng",0,1043000]]};
 const f=n=>Math.round(n).toLocaleString("vi-VN")+" đ", esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let uid,tx=[],cfg=structuredClone(DEF),tab="ov",editing=null,unsubs=[];
+// Firestore không cho phép mảng lồng mảng, nên lưu mỗi dòng ngân sách dưới dạng object
+const K=["main","fam","pub"];
+const enc=c=>{const o={...c};K.forEach(k=>o[k]=c[k].map(r=>({g:r[0],n:r[1],p:r[2],l:r[3]})));return o};
+const dec=c=>{const o={...c};K.forEach(k=>o[k]=(c[k]||[]).map(r=>Array.isArray(r)?r:[r.g,r.n,r.p,r.l]));return o};
 const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),TODAY=iso(new Date());
 const addD=(s,n)=>{const d=new Date(s+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
 const endOf=p=>{if(p.e)return p.e;if(cfg.endHint&&cfg.endHint>=p.s)return cfg.endHint;const d=new Date(p.s+"T00:00:00Z");d.setUTCMonth(d.getUTCMonth()+1);return addD(d.toISOString().slice(0,10),-1)};
@@ -124,7 +128,7 @@ const days=(a,b)=>Math.round((Date.parse(a)-Date.parse(b))/864e5);
 const fd=s=>s.slice(8)+"/"+s.slice(5,7)+"/"+s.slice(2,4),fp=p=>fd(p.s)+" – "+(p.e?fd(p.e):fd(endOf(p))+" (dự kiến)");
 const inP=(t,p)=>t.date>=p.s&&(!p.e||t.date<=p.e);
 let PER=[],snaps={},sel=null;const cur=()=>PER.find(p=>p.s===sel)||PER[PER.length-1];
-const snapPrev=d=>{const pv=PER.filter(q=>q.s<d).pop();if(pv&&!snaps[pv.s])setDoc(doc(col("periods"),pv.s),{cfg})};
+const snapPrev=d=>{const pv=PER.filter(q=>q.s<d).pop();if(pv&&!snaps[pv.s])setDoc(doc(col("periods"),pv.s),{cfg:enc(cfg)}).catch(e=>console.error(e))};
 const col=n=>collection(db,"users",uid,n);
 
 // ---- Đăng nhập
@@ -139,8 +143,8 @@ onAuthStateChanged(auth,u=>{
   $("#login").classList.toggle("hide",!!u);$("#app").classList.toggle("hide",!u);
   if(!u)return; uid=u.uid;
   unsubs.push(onSnapshot(col("transactions"),s=>{tx=s.docs.map(d=>({id:d.id,...d.data()}));render()}));
-  unsubs.push(onSnapshot(col("periods"),s=>{snaps={};s.docs.forEach(d=>snaps[d.id]=d.data().cfg);render()}));
-  unsubs.push(onSnapshot(doc(db,"users",uid,"meta","settings"),s=>{cfg=s.exists()?{...structuredClone(DEF),...s.data()}:structuredClone(DEF);render()}));
+  unsubs.push(onSnapshot(col("periods"),s=>{snaps={};s.docs.forEach(d=>snaps[d.id]=dec(d.data().cfg));render()}));
+  unsubs.push(onSnapshot(doc(db,"users",uid,"meta","settings"),s=>{cfg=s.exists()?dec({...structuredClone(DEF),...s.data()}):structuredClone(DEF);render()}));
 });
 
 // ---- Kỳ ngân sách: bắt đầu từ ngày nhận lương (khoản Thu được tick), phần dư chuyển sang kỳ sau
@@ -223,12 +227,12 @@ function settings(){
 }
 function bindCfg(){
   const SET=doc(db,"users",uid,"meta","settings");
-  document.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>setDoc(SET,{...cfg,starts:(cfg.starts||[]).filter(x=>x!==b.dataset.rm)}));
-  $("#nsb").onclick=()=>{const d=$("#ns").value;if(!d)return;snapPrev(d);sel=null;setDoc(SET,{...cfg,starts:[...new Set([...(cfg.starts||[]),d])].sort()})};
-  $("#ne").onchange=e=>setDoc(SET,{...cfg,endHint:e.target.value||""});
+  document.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>setDoc(SET,enc({...cfg,starts:(cfg.starts||[]).filter(x=>x!==b.dataset.rm)})).catch(e=>alert("Không lưu được: "+e.message)));
+  $("#nsb").onclick=()=>{const d=$("#ns").value;if(!d)return;snapPrev(d);sel=null;setDoc(SET,enc({...cfg,starts:[...new Set([...(cfg.starts||[]),d])].sort()})).catch(e=>alert("Không lưu được: "+e.message))};
+  $("#ne").onchange=e=>setDoc(SET,enc({...cfg,endHint:e.target.value||""})).catch(err=>alert("Không lưu được: "+err.message));
   $("#cs").onclick=async()=>{const n=structuredClone(cfg);
     document.querySelectorAll("[data-k]").forEach(e=>{const v=+e.value||0;n[e.dataset.k][e.dataset.i][e.dataset.f]=e.dataset.f==="2"?v/100:v});
-    await setDoc(doc(db,"users",uid,"meta","settings"),n);$("#cs").textContent="Đã lưu";setTimeout(()=>$("#cs")&&($("#cs").textContent="Lưu cài đặt"),1500)};
+    setDoc(doc(db,"users",uid,"meta","settings"),enc(n)).catch(e=>alert("Không lưu được: "+e.message));$("#cs").textContent="Đã lưu";setTimeout(()=>$("#cs")&&($("#cs").textContent="Lưu cài đặt"),1500)};
   $("#xo").onclick=()=>{const ws=XLSX.utils.json_to_sheet(tx.sort((a,b)=>a.date.localeCompare(b.date)).map(t=>({"Ngày":t.date,"Loại":t.type,"Danh mục":t.cat,"Số tiền (VND)":t.amount,"Người liên quan":t.person||"","Ghi chú":t.note||""})));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Giao dịch");XLSX.writeFile(wb,"so-chi-tieu-xuat.xlsx")};
   $("#xi").onchange=async e=>{const file=e.target.files[0];if(!file)return;
     const wb=XLSX.read(await file.arrayBuffer()),ws=wb.Sheets["Giao dịch"];if(!ws){$("#xm").textContent="Không thấy sheet “Giao dịch”.";return}
