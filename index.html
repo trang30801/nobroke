@@ -185,7 +185,6 @@ function ov(){
   const p=cur(),c=p.c,need=Math.max(0,c.main.filter(r=>r.g==="Tiết kiệm").reduce((a,r)=>a+r.lim-r.sp,0)),pr=c.tl>0?Math.min(100,Math.max(0,c.spent/c.tl*100)):0,den=c.main.reduce((a,r)=>a+r.lim,0);
   const ratio=g=>den>0?c.main.filter(r=>r.g===g).reduce((a,r)=>a+r.sp,0)/den:0;
   return`${c.src>0?"":'<div class="card"><b>Kỳ này chưa có nguồn thu.</b><div class="mut">Ghi khoản Thu (lương) để chia ngân sách. Khi chưa có thu nhập, mọi hạn mức đều bằng 0, chỉ có phần dư chuyển từ kỳ trước (nếu có).</div></div>'}
-  ${c.shrink>.5?`<div class="card" style="border-color:var(--warn)"><b>Tiền còn lại không đủ cho ngân sách còn lại.</b><div class="mut">Tiền thật còn ${f(c.left)} nhưng các mục còn ngân sách tổng cộng ${f(c.pos)}, do đã chi vượt, cho vay hoặc trả nợ. App đã giảm các mục còn dư ${f(c.shrink)} để khớp với tiền thật.</div></div>`:""}
   <div class="card hero"><small>Còn lại trong kỳ ${fp(p)}</small><div class="big num">${f(c.left)}</div>${need>0?`<div style="margin-top:8px"><small>Trừ ${f(need)} cần để dành tiết kiệm, còn tiêu được</small> <b class="num">${f(c.left-need)}</b></div>`:""}
   <div class="bar"><i style="width:${pr}%"></i></div>
   <div class="stats"><div><small>Thu nhập kỳ</small><b class="num">${f(c.inc)}</b></div><div><small>Đã chi</small><b class="num">${f(c.spent)}</b></div><div><small>Mỗi ngày được chi</small><b class="num">${c.daily===null?"—":f(c.daily)}</b></div></div></div>
