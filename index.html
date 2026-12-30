@@ -162,10 +162,10 @@ function calc(p,carry){
   const main=C.main.map(r=>row(r,r[1]==="Tiết kiệm"&&!(r[3]>0)&&!(r[2]>0)?null:bs(r,rest)));
   const oth=main.reduce((a,r)=>a+(r.base||0),0);main.forEach(r=>{if(r.base===null)r.base=Math.max(0,rest-oth)});
   const all=[...main,...fam,...pub];all.forEach(r=>r.lim=r.base+r.cr);
-  const spent=sum(all,"sp"),tl=sum(all,"lim"),cr={};all.forEach(r=>cr[r.n]=r.lim-r.sp);
+  const spent=sum(all,"sp"),tl=sum(all,"lim"),cr={};all.forEach(r=>cr[r.n]=r.lim-r.sp);const adjIn=carry.__adj||0,adjNet=S("Thu hồi nợ")-S("Cho vay")-S("Trả nợ");cr.__adj=adjIn+adjNet;
   const out=S("Chi"),inn=inc+S("Thu hồi nợ")+loan,outAll=out+S("Cho vay")+S("Trả nợ");
   const live=TODAY>=p.s&&(!p.e||TODAY<=p.e),free=main.filter(r=>r.g!=="Tiết kiệm"&&r.lim>r.sp).reduce((a,r)=>a+r.lim-r.sp,0);
-  return{inc,loan,src,fam,pub,main,famL,pubL,rest,spent,tl,left:src+sum(all,"cr")-spent,carry:cr,carryIn:sum(all,"cr"),daily:live&&tl>0?free/Math.max(1,days(endOf(p),TODAY)+1):null,out,inn,outAll,cash:inn-outAll,oldDebt:S("Nợ cũ"),unb:out-spent};
+  return{inc,loan,src,fam,pub,main,famL,pubL,rest,spent,tl,left:src+sum(all,"cr")+adjIn+adjNet-spent,carry:cr,carryIn:sum(all,"cr")+adjIn,daily:live&&tl>0?free/Math.max(1,days(endOf(p),TODAY)+1):null,out,inn,outAll,cash:inn-outAll,oldDebt:S("Nợ cũ"),unb:out-spent};
 }
 const status=r=>{if(r.lim<=0&&r.sp===0)return["Chưa có hạn mức",""];if(r.g==="Tiết kiệm")return r.sp>=r.lim?["Đạt mục tiêu",""]:["Cần để dành thêm","warn"];const p=r.lim>0?r.sp/r.lim:0;return r.sp>r.lim?["Vượt ngân sách","bad"]:p>=.8?["Sắp hết","warn"]:["Ổn",""]};
 const rows=a=>a.map(r=>{const[s,c]=status(r),p=r.lim>0?Math.min(100,r.sp/r.lim*100):0;return`<div class="row"><div class="top"><b>${esc(r.n)}</b><span class="chip ${c}">${s}</span></div><div class="mut num">${f(r.sp)} / ${f(r.lim)}${r.cr?` (gồm ${r.cr>0?"dư":"thiếu"} kỳ trước ${f(Math.abs(r.cr))})`:""}${r.lim-r.sp<0?`, vượt ${f(r.sp-r.lim)}`:`, còn ${f(r.lim-r.sp)}`}</div><div class="bar ${c}"><i style="width:${p}%"></i></div></div>`}).join("");
@@ -249,7 +249,7 @@ const cats=ty=>ty==="Thu"?["Lương","Thu khác"]:ty==="Chi"?[...cfg.main,...cfg
 $("#ft").innerHTML=TYPES.map(t=>`<option>${t}</option>`).join("");
 const fillCats=sel=>{$("#fc").innerHTML=cats($("#ft").value).map(c=>`<option>${esc(c)}</option>`).join("");if(sel)$("#fc").value=sel;$("#fpw").classList.toggle("hide",!LOAN.includes($("#ft").value));$("#fnp").classList.toggle("hide",$("#ft").value!=="Thu");$("#fbud").classList.toggle("hide",$("#ft").value!=="Vay");if(sel===undefined&&!editing)$("#fnpc").checked=$("#ft").value==="Thu"&&$("#fc").value==="Lương"};
 $("#ft").onchange=()=>fillCats();$("#fc").onchange=()=>{if(!editing)$("#fnpc").checked=$("#ft").value==="Thu"&&$("#fc").value==="Lương"};
-function openForm(t){editing=t||null;$("#dt").textContent=t?"Sửa giao dịch":"Thêm giao dịch";
+function openForm(t){$("#f")._b=0;editing=t||null;$("#dt").textContent=t?"Sửa giao dịch":"Thêm giao dịch";
   $("#fd").value=t?t.date:TODAY;
   $("#ft").value=t?t.type:"Chi";fillCats(t?.cat);$("#fa").value=t?t.amount:"";$("#fnpc").checked=!!t?.np;$("#fbudc").checked=!!t?.bud;$("#fp").value=t?.person||"";$("#fn").value=t?.note||"";$("#fdel").classList.toggle("hide",!t);$("#dlg").showModal()}
 $("#add").onclick=()=>openForm();$("#fx").onclick=()=>$("#dlg").close();
@@ -257,6 +257,7 @@ $("#f").onsubmit=async e=>{e.preventDefault();const d=$("#fd").value,ty=$("#ft")
   if(LOAN.includes(ty)&&!p){$("#fp").focus();$("#fp").placeholder="Cần nhập tên người";return}
   const data={date:d,ym:+d.slice(0,7).replace("-",""),type:ty,cat:$("#fc").value,amount:+$("#fa").value,person:LOAN.includes(ty)?p:"",note:$("#fn").value.trim(),np:ty==="Thu"&&$("#fnpc").checked,bud:ty==="Vay"&&$("#fbudc").checked};
   if(data.np){sel=null;snapPrev(d)}
+  if(e.target._b)return;e.target._b=1;
   $("#dlg").close();editing?await setDoc(doc(col("transactions"),editing.id),data):await addDoc(col("transactions"),data)};
 $("#fdel").onclick=async()=>{if(confirm("Xóa giao dịch này?")){$("#dlg").close();await deleteDoc(doc(col("transactions"),editing.id))}};
 
