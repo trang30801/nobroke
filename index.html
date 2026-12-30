@@ -157,7 +157,7 @@ function build(){
 function calc(p,carry){
   const C=p.e===null?cfg:(snaps[p.s]||cfg),T=tx.filter(t=>inP(t,p)),S=(ty,fn=()=>1)=>T.filter(t=>t.type===ty&&fn(t)).reduce((a,t)=>a+t.amount,0),sp=c=>S("Chi",t=>t.cat===c);
   const inc=S("Thu"),loan=S("Vay"),src=inc+S("Vay",t=>t.bud);
-  const bs=(r,b)=>src<=0?0:r[3]>0?r[3]:b*(r[2]||0),row=(r,b)=>({n:r[1],g:r[0],base:b,cr:carry[r[1]]||0,sp:sp(r[1])}),sum=(a,k)=>a.reduce((x,r)=>x+r[k],0);
+  const bs=(r,b)=>src<=0?0:r[3]>0?r[3]:b*(r[2]||0),row=(r,b)=>({n:r[1],g:r[0],base:b,fx:r[3]>0,cr:carry[r[1]]||0,sp:sp(r[1])}),sum=(a,k)=>a.reduce((x,r)=>x+r[k],0);
   const fam=C.fam.map(r=>row(r,bs(r,src))),pub=C.pub.map(r=>row(r,bs(r,src))),famL=sum(fam,"base"),pubL=sum(pub,"base"),rest=Math.max(0,src-famL-pubL);
   const main=C.main.map(r=>row(r,r[1]==="Tiết kiệm"&&!(r[3]>0)&&!(r[2]>0)?null:bs(r,rest)));
   const oth=main.reduce((a,r)=>a+(r.base||0),0);main.forEach(r=>{if(r.base===null)r.base=Math.max(0,rest-oth)});
@@ -165,7 +165,7 @@ function calc(p,carry){
   const spent=sum(all,"sp"),out=S("Chi"),unb=out-spent,adjIn=carry.__adj||0,adjNet=S("Thu hồi nợ")-S("Cho vay")-S("Trả nợ")-unb,carryIn=sum(all,"cr")+adjIn;
   all.forEach(r=>{r.lim0=r.lim;r.rem=r.lim-r.sp});
   const L=src+sum(all,"cr")+adjIn+adjNet-spent,pos=all.reduce((a,r)=>a+Math.max(0,r.rem),0),fit=Math.max(0,L),cr={};let shrink=0;
-  if(pos>fit+.5){shrink=pos-fit;const k=pos>0?fit/pos:0;all.forEach(r=>{const nr=r.rem>0?r.rem*k:0;r.cut=r.rem>0?r.rem-nr:0;r.lim=r.sp+nr;cr[r.n]=nr})}
+  if(pos>fit+.5){shrink=pos-fit;const pp=all.filter(r=>!r.fx).reduce((a,r)=>a+Math.max(0,r.rem),0),pf=pos-pp,kp=pp>0?Math.max(0,pp-shrink)/pp:0,kf=pf>0?Math.max(0,pf-Math.max(0,shrink-pp))/pf:0;all.forEach(r=>{const nr=r.rem>0?r.rem*(r.fx?kf:kp):0;r.cut=r.rem>0?r.rem-nr:0;r.lim=r.sp+nr;cr[r.n]=nr})}
   else all.forEach(r=>cr[r.n]=r.rem);
   cr.__adj=L-Object.values(cr).reduce((a,v)=>a+v,0);
   const tl=sum(all,"lim"),inn=inc+S("Thu hồi nợ")+loan,outAll=out+S("Cho vay")+S("Trả nợ");
