@@ -173,7 +173,7 @@ function calc(p,carry){
   return{inc,loan,src,fam,pub,main,famL,pubL,rest,spent,tl,left:L,shrink,pos,carry:cr,carryIn,daily:live&&tl>0?free/Math.max(1,days(endOf(p),TODAY)+1):null,out,inn,outAll,cash:inn-outAll,oldDebt:S("Nợ cũ"),unb};
 }
 const status=r=>{if(r.cut>.5&&r.lim-r.sp<1)return["Hết tiền","bad"];if(r.lim<=0&&r.sp===0)return["Chưa có hạn mức",""];if(r.g==="Tiết kiệm")return r.sp>=(r.lim0??r.lim)?["Đạt mục tiêu",""]:["Cần để dành thêm","warn"];const p=r.lim>0?r.sp/r.lim:0;return r.sp>(r.lim0??r.lim)+.5?["Vượt ngân sách","bad"]:p>=.8?["Sắp hết","warn"]:["Ổn",""]};
-const rows=a=>a.map(r=>{const[s,c]=status(r),p=r.lim>0?Math.min(100,r.sp/r.lim*100):0;return`<div class="row"><div class="top"><b>${esc(r.n)}</b><span class="chip ${c}">${s}</span></div><div class="mut num">${f(r.sp)} / ${f(r.sp>(r.lim0??r.lim)?r.lim0:r.lim)}${r.cr?` (gồm ${r.cr>0?"dư":"thiếu"} kỳ trước ${f(Math.abs(r.cr))})`:""}${r.sp>(r.lim0??r.lim)+.5?`, vượt ${f(r.sp-r.lim0)}${r.lim>=r.sp?" (đã lấy từ mục khác)":""}`:`, còn ${f(r.lim-r.sp)}`}${r.cut>.5?`, đã giảm ${f(r.cut)} vì tiền thật không đủ`:""}</div><div class="bar ${c}"><i style="width:${p}%"></i></div></div>`}).join("");
+const rows=a=>a.map(r=>{const[s,c]=status(r),p=r.lim>0?Math.min(100,r.sp/r.lim*100):0;return`<div class="row"><div class="top"><b>${esc(r.n)}</b><span class="chip ${c}">${s}</span></div><div class="mut num">${f(r.sp)} / ${f(r.sp>(r.lim0??r.lim)?r.lim0:r.lim)}${r.cr?` (gồm ${r.cr>0?"dư":"thiếu"} kỳ trước ${f(Math.abs(r.cr))})`:""}${r.sp>(r.lim0??r.lim)+.5?`, vượt ${f(r.sp-r.lim0)}${r.lim>=r.sp?" (đã lấy từ mục khác)":""}`:`, còn ${f(r.lim-r.sp)}`}</div><div class="bar ${c}"><i style="width:${p}%"></i></div></div>`}).join("");
 
 // ---- Các màn hình
 function render(){
